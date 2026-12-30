@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Charmillion Club Aqua Park – Resort Map</title>
+<meta name="claude:search" content="Interactive illustrated map of Charmillion Club Aqua Park in Sharm El Sheikh. Pinch or scroll to zoom and drag to pan; place names, icons and building numbers appear as you zoom in, and a list of places jumps to any restaurant, bar, pool or facility.">
+<style>
+@font-face{font-family:Plex;src:url(plex500.ttf);font-weight:500}
+@font-face{font-family:Plex;src:url(plex600.ttf);font-weight:600}
+@font-face{font-family:Felix;src:url(felix.ttf)}
+:root{--mag:#a90061;--ink:#2a2226;--ivory:#fbf8f4;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#efe4d2;font:500 15px/1.4 Plex,system-ui,sans-serif;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#vp{position:fixed;inset:0;touch-action:none;overflow:hidden;cursor:grab}
+#map{position:absolute;left:0;top:0;width:1728px;height:2304px;transform-origin:0 0;will-change:transform}
+#map img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pin{position:absolute;left:0;top:0;width:0;height:0;transform:translate(var(--x),var(--y)) scale(var(--inv));transform-origin:0 0;pointer-events:auto}
+.dot{position:absolute;left:0;top:0;transform:translate(-50%,-50%);flex:none;width:var(--d,30px);height:var(--d,30px);transition:width .2s,height .2s,margin .2s;border-radius:50%;background:var(--mag);border:2.5px solid #fff;box-shadow:0 3px 8px rgba(40,10,25,.35);display:grid;place-items:center;cursor:pointer}
+.dot img{width:60%;height:60%}
+.dot.txt{width:14px;height:14px}
+.lab{position:absolute;left:calc(var(--d,30px)/2 + 6px);top:0;background:#fff;color:var(--ink);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px;border-radius:99px;white-space:nowrap;box-shadow:0 3px 10px rgba(40,10,25,.25);opacity:0;transform:translate(-6px,-50%);transition:opacity .25s,transform .25s;pointer-events:none}
+.z2 .lab{opacity:1;transform:translate(0,-50%)}
+.pin.on .lab{opacity:1;transform:translate(0,-50%);background:var(--mag);color:#fff}
+.bn{position:absolute;transform-origin:0 0;left:0;top:0;transform:translate(var(--x),var(--y)) scale(var(--inv)) translate(-50%,-50%);background:#262224;color:#fff;border:2px solid #fff;font-weight:600;font-size:13px;padding:2px 8px;border-radius:7px;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.z1 .bn{opacity:1}
+header{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 10px;display:flex;justify-content:center;pointer-events:none;z-index:5}
+.tabs{pointer-events:auto;display:flex;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-radius:99px;padding:4px;box-shadow:0 4px 16px rgba(40,10,25,.18)}
+.tabs button{font:600 13px Plex,sans-serif;border:0;background:none;color:var(--ink);padding:10px 16px;border-radius:99px;min-height:40px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--mag);color:#fff}
+.ctl{position:fixed;right:12px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;z-index:5}
+.ctl button,.plist{font:600 20px Plex,sans-serif;width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:var(--ink);box-shadow:0 4px 14px rgba(40,10,25,.22);cursor:pointer}
+.plist{position:fixed;left:12px;bottom:max(16px,env(safe-area-inset-bottom));width:auto;padding:0 18px;border-radius:99px;font-size:14px;background:var(--mag);color:#fff;z-index:5;display:flex;align-items:center;gap:8px}
+#hint{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(38,34,36,.86);color:#fff;font-size:13px;padding:8px 14px;border-radius:99px;z-index:5;transition:opacity .6s;pointer-events:none;white-space:nowrap}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:70%;background:var(--ivory);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(40,10,25,.25);z-index:9;transform:translateY(105%);transition:transform .3s ease;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#sheet.open{transform:none}
+#sheet h2{font:400 24px Felix,serif;color:var(--mag);letter-spacing:.08em;margin:18px 20px 6px;display:flex;justify-content:space-between;align-items:center}
+#sheet h2 button{font:600 22px Plex;border:0;background:none;width:44px;height:44px;cursor:pointer;color:var(--ink)}
+#q{margin:4px 16px 8px;font:500 16px Plex;padding:10px 14px;border-radius:12px;border:1px solid #e2d6c6;background:#fff}
+#list{overflow:auto;padding:0 8px 16px}
+#list h3{font:600 12px Plex;color:#8a7a82;margin:14px 12px 4px;letter-spacing:.04em}
+#list button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:8px 12px;min-height:44px;font:500 15px Plex;color:var(--ink);text-align:left;border-radius:10px;cursor:pointer}
+#list button:active{background:#f1e6ea}
+#list .i{width:28px;height:28px;border-radius:50%;background:var(--mag);display:grid;place-items:center;flex:none}
+#list .i img{width:16px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#efe4d2;z-index:20;font:400 22px Felix,serif;color:var(--mag);letter-spacing:.1em;transition:opacity .4s}
+</style>
+<div id="load">CHARMILLION</div>
+<div id="vp"><div id="map"><img id="img" alt="Illustrated resort map"></div></div>
+<header><div class="tabs" style="padding:10px 20px;font:400 15px Felix,serif;color:var(--mag);letter-spacing:.12em">CHARMILLION CLUB AQUA PARK</div></header>
+<button class="plist" id="open">☰ Places</button>
+<div class="ctl"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="fit" aria-label="Show whole map">⤢</button></div>
+<div id="hint">Pinch to zoom · tap a pin</div>
+<div id="sheet"><h2>PLACES <button id="close" aria-label="Close">×</button></h2><input id="q" placeholder="Search a restaurant, bar, pool…" aria-label="Search places"><div id="list"></div></div>
+<script>
+{
+const D={"cap": {"labels": [{"x": 400.0, "y": 564.0, "ic": "waves", "t": "Aqua Park", "g": "Aqua Park & Pools"}, {"x": 201.60000000000002, "y": 416.8, "ic": "water", "t": "Lazy River", "g": "Aqua Park & Pools"}, {"x": 188.8, "y": 660.0, "ic": "surfing", "t": "Wave Pool", "g": "Aqua Park & Pools"}, {"x": 528.0, "y": 1028.0, "ic": "pool", "t": "Kids Pool & Aqua", "g": "Aqua Park & Pools"}, {"x": 912.0, "y": 1248.8, "ic": "pool", "t": "Main Pool", "g": "Aqua Park & Pools"}, {"x": 960.0, "y": 1312.8, "ic": "local_bar", "t": "Pool Bar", "g": "Bars"}, {"x": 713.6, "y": 1319.2, "ic": "restaurant", "t": "Italian Restaurant", "g": "Restaurants"}, {"x": 1190.4, "y": 1349.6000000000001, "ic": "theater_comedy", "t": "Amphitheater", "g": "Facilities"}, {"x": 768.0, "y": 756.0, "ic": "child_care", "t": "Kids Club", "g": "Facilities"}, {"x": 699.2, "y": 324.0, "ic": "sports_tennis", "t": "Tennis Courts", "g": "Facilities"}, {"x": 185.60000000000002, "y": 860.0, "ic": "restaurant", "t": "Indian Restaurant", "g": "Restaurants"}, {"x": 329.6, "y": 1130.4, "ic": "spa", "t": "Spa & Gym", "g": "Facilities"}, {"x": 600.0, "y": 1844.0, "ic": "concierge", "t": "Reception", "g": "Facilities"}, {"x": 672.0, "y": 1692.0, "ic": "local_bar", "t": "Terrace Bar", "g": "Bars"}, {"x": 790.4000000000001, "y": 1844.0, "ic": "restaurant", "t": "Main Restaurant", "g": "Restaurants"}, {"x": 964.8000000000001, "y": 1799.2, "ic": "local_bar", "t": "Sports Bar", "g": "Bars"}, {"x": 430.40000000000003, "y": 1255.2, "ic": "local_bar", "t": "Pool Bar", "g": "Bars"}, {"x": 1214.4, "y": 1559.2, "ic": "local_bar", "t": "Charmillion Pub", "g": "Bars"}, {"x": 1192.0, "y": 1634.4, "ic": "local_bar", "t": "Tea Lounge", "g": "Bars"}, {"x": 1169.6000000000001, "y": 1709.6000000000001, "ic": "restaurant", "t": "Mexican Restaurant", "g": "Restaurants"}, {"x": 1147.2, "y": 1784.8000000000002, "ic": "local_bar", "t": "Piano Bar", "g": "Bars"}, {"x": 1124.8, "y": 1860.0, "ic": "restaurant", "t": "Oriental Restaurant", "g": "Restaurants"}], "bnums": [{"x": 664.0, "y": 492.0, "t": "B19"}, {"x": 664.0, "y": 588.0, "t": "B18"}, {"x": 664.0, "y": 684.0, "t": "B17"}, {"x": 728.0, "y": 884.0, "t": "B16"}, {"x": 808.0, "y": 1012.0, "t": "B15"}, {"x": 920.0, "y": 1124.0, "t": "B14"}, {"x": 1056.0, "y": 1220.0, "t": "B12"}, {"x": 739.2, "y": 1367.2, "t": "B06"}, {"x": 752.0, "y": 1460.0, "t": "B07"}, {"x": 800.0, "y": 1604.0, "t": "B08"}, {"x": 944.0, "y": 1636.0, "t": "B09"}, {"x": 1088.0, "y": 1556.0, "t": "B10"}, {"x": 1096.0, "y": 1428.0, "t": "B11"}, {"x": 224.0, "y": 1076.0, "t": "B01"}, {"x": 464.0, "y": 1396.0, "t": "B02"}, {"x": 496.0, "y": 1508.0, "t": "B03"}, {"x": 552.0, "y": 1628.0, "t": "B04"}, {"x": 752.0, "y": 1796.0, "t": "B05"}, {"x": 1480.0, "y": 1556.0, "t": "B6"}]}};
+const W=1728,H=2304,vp=document.getElementById('vp'),map=document.getElementById('map'),img=document.getElementById('img');
+let cur='complex',s=1,tx=0,ty=0,fit=1,anim=null;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fitScale(){const w=vp.clientWidth,h=vp.clientHeight;return Math.min(w/W,h/H)}
+function apply(){
+  const w=vp.clientWidth,h=vp.clientHeight,mw=W*s,mh=H*s;
+  if(mw<=w)tx=(w-mw)/2;else tx=Math.min(0,Math.max(w-mw,tx));
+  if(mh<=h)ty=(h-mh)/2;else ty=Math.min(0,Math.max(h-mh,ty));
+  map.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+  map.style.setProperty('--inv',1/s);
+  const r=s/fit;map.style.setProperty('--d',(14+16*Math.min(1,Math.max(0,(r-1)/1.2)))+'px');map.classList.toggle('z1',r>=1.6);map.classList.toggle('z2',r>=2.2);
+}
+function zoomAt(ns,cx,cy){ns=Math.max(fit,Math.min(fit*7,ns));const k=ns/s;tx=cx-(cx-tx)*k;ty=cy-(cy-ty)*k;s=ns;apply()}
+function fly(ts,px,py,dur=650){
+  cancelAnimationFrame(anim);const w=vp.clientWidth,h=vp.clientHeight;
+  const s0=s,x0=tx,y0=ty;ts=Math.max(fit,Math.min(fit*7,ts));
+  const x1=w/2-px*ts,y1=h/2-py*ts,t0=performance.now();
+  const step=t=>{let p=Math.min(1,(t-t0)/dur);p=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
+    s=s0+(ts-s0)*p;tx=x0+(x1-x0)*p;ty=y0+(y1-y0)*p;apply();if(p<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+function render(){
+  const d=D[cur];
+  map.querySelectorAll('.pin,.bn').forEach(e=>e.remove());
+  map.insertAdjacentHTML('beforeend',d.bnums.map(b=>`<div class="bn" style="--x:${b.x}px;--y:${b.y}px">${esc(b.t)}</div>`).join('')+
+   d.labels.map((l,i)=>`<div class="pin" data-i="${i}" style="--x:${l.x}px;--y:${l.y}px"><div class="dot${l.ic?'':' txt'}">${l.ic?`<img src="ic_${esc(l.ic)}.png" alt="">`:''}</div><div class="lab">${esc(l.t)}</div></div>`).join(''));
+  list('');
+}
+function list(q){
+  const d=D[cur],g={};q=q.trim().toLowerCase();
+  d.labels.forEach((l,i)=>{if(q&&!l.t.toLowerCase().includes(q))return;(g[l.g]=g[l.g]||[]).push([l,i])});
+  document.getElementById('list').innerHTML=Object.keys(g).map(k=>`<h3>${esc(k)}</h3>`+g[k].map(([l,i])=>`<button data-i="${i}"><span class="i">${l.ic?`<img src="ic_${esc(l.ic)}.png" alt="">`:''}</span>${esc(l.t)}</button>`).join('')).join('')||'<h3>No match</h3>';
+}
+function focus(i){const l=D[cur].labels[i];map.querySelectorAll('.pin.on').forEach(e=>e.classList.remove('on'));
+  const p=map.querySelector(`.pin[data-i="${i}"]`);p&&p.classList.add('on');fly(fit*3.2,l.x+60,l.y)}
+function load(m){
+  cur=m;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  img.onload=()=>{fit=fitScale();s=fit;apply();document.getElementById('load').style.opacity=0;setTimeout(()=>document.getElementById('load').style.display='none',400)};
+  img.src=m+'.jpg';render();
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>load(b.dataset.m));
+// pointers
+const P=new Map();let last=null,down=null,lastTap=0;
+vp.addEventListener('pointerdown',e=>{vp.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});cancelAnimationFrame(anim);
+  if(P.size===1)down={x:e.clientX,y:e.clientY,t:Date.now(),tgt:e.target};last=null});
+vp.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(P.size===1){tx+=e.clientX-o.x;ty+=e.clientY-o.y;apply()}
+  else if(P.size===2){const [a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
+    if(last){tx+=cx-last.cx;ty+=cy-last.cy;zoomAt(s*d/last.d,cx,cy)}last={d,cx,cy};down=null}});
+const up=e=>{P.delete(e.pointerId);if(P.size<2)last=null;
+  if(down&&P.size===0&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8&&Date.now()-down.t<350){
+    const pin=down.tgt.closest&&down.tgt.closest('.pin');
+    if(pin)focus(+pin.dataset.i);
+    else{const now=Date.now();if(now-lastTap<320){const r=vp.getBoundingClientRect();zoomAt(s*2,e.clientX-r.left,e.clientY-r.top);lastTap=0}else lastTap=now}}
+  down=null};
+vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+vp.addEventListener('wheel',e=>{e.preventDefault();zoomAt(s*Math.exp(-e.deltaY*0.0018),e.clientX,e.clientY)},{passive:false});
+const mid=()=>[vp.clientWidth/2,vp.clientHeight/2];
+document.getElementById('zin').onclick=()=>{const[x,y]=mid();const[px,py]=[(x-tx)/s,(y-ty)/s];fly(s*1.8,px,py,350)};
+document.getElementById('zout').onclick=()=>{const[x,y]=mid();const[px,py]=[(x-tx)/s,(y-ty)/s];fly(s/1.8,px,py,350)};
+document.getElementById('fit').onclick=()=>fly(fit,W/2,H/2,450);
+const sh=document.getElementById('sheet');
+document.getElementById('open').onclick=()=>sh.classList.add('open');
+document.getElementById('close').onclick=()=>sh.classList.remove('open');
+document.getElementById('q').oninput=e=>list(e.target.value);
+document.getElementById('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;sh.classList.remove('open');focus(+b.dataset.i)};
+addEventListener('resize',()=>{const o=fit;fit=fitScale();s=s*fit/o;apply()});
+setTimeout(()=>document.getElementById('hint').style.opacity=0,4500);
+load('cap');
+}
+</script>
+</body></html>
